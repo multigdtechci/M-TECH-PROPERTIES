@@ -481,6 +481,9 @@ nav.main-nav .submenu a.active{color:var(--green); font-weight:600;}
 .social-row.light a{border-color:var(--line); color:var(--green-ink);}
 .social-row.light a:hover{background:var(--gold); border-color:var(--gold);}
 .social-row a svg{display:block;}
+.form-note{font-size:.78rem; color:#7c8874; margin:0 0 16px;}
+.form-note a{text-decoration:underline; color:var(--green-dark);}
+.legal h3{font-size:1.25rem; margin:1.8em 0 .5em;} .legal dl{margin:0 0 1em;} .legal dt{font-family:var(--font-mono); font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:var(--green);} .legal dd{margin:0 0 .8em;}
 </style>
 </head>
 <body>
@@ -560,7 +563,7 @@ nav.main-nav .submenu a.active{color:var(--green); font-weight:600;}
   </div>
   <div class="wrap footer-bottom">
     <span>© <span id="yr"></span> M-Tech Properties SARL. Tous droits réservés.</span>
-    <span>Conçu pour bâtir des communautés durables.</span>
+    <span><a href="#/mentions-legales" style="text-decoration:underline;">Mentions légales &amp; confidentialité</a></span>
   </div>
 </footer>
 
@@ -711,6 +714,7 @@ const routes = {
   "/terrains": pageTerrains,
   "/immobilier": pageImmobilier,
   "/organisation": pageOrganisation,
+  "/mentions-legales": pageLegal,
   "/actualites": pageActualites,
   "/admin/login": pageAdminLogin,
 };
@@ -1257,6 +1261,7 @@ function requestFormHTML({prefix, domainSlug, lockType, contextNote}){
       <div class="field"><label for="${prefix}Email">Email</label><input id="${prefix}Email" type="email"></div>
       ${extra}
       <div class="field"><label for="${prefix}Details">Détails de votre demande *</label><textarea id="${prefix}Details" rows="4" required></textarea></div>
+      <p class="form-note">Vos données servent uniquement à traiter votre demande. <a href="#/mentions-legales">Politique de confidentialité</a></p>
       <button class="btn btn-primary" type="submit">Envoyer la demande</button>
     </form>`;
 }
@@ -1350,6 +1355,7 @@ async function pageContact(app){
           </div>
           <div class="field"><label for="ctSubject">Sujet *</label><input id="ctSubject" required></div>
           <div class="field"><label for="ctMessage">Message *</label><textarea id="ctMessage" rows="5" required></textarea></div>
+          <p class="form-note">Vos données servent uniquement à traiter votre demande. <a href="#/mentions-legales">Politique de confidentialité</a></p>
           <button class="btn btn-primary" type="submit">Envoyer le message</button>
         </form>
       </div>
@@ -1697,6 +1703,57 @@ async function pageActualiteDetail(app, id){
   </div></section>`;
 }
 
+/* =========================================================================
+   PAGE : MENTIONS LÉGALES & CONFIDENTIALITÉ
+   Renseigne les champs ci-dessous : une ligne vide n'est pas affichée.
+   ========================================================================= */
+const LEGAL = { rccm:'', ncc:'', capital:'', directeur:'' };
+function pageLegal(app){
+  setSEO("Mentions légales et confidentialité", "Mentions légales et politique de confidentialité de M-Tech Properties SARL.");
+  const row = (k,v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
+  app.innerHTML = `
+  ${pageBannerHTML("Mentions légales et confidentialité", "Informations légales et protection de vos données personnelles.", "Mentions légales")}
+  <section><div class="wrap"><div class="rich legal">
+    <h3>Éditeur du site</h3>
+    <dl>
+      <dt>Raison sociale</dt><dd>M-Tech Properties SARL</dd>
+      ${row('Capital social', LEGAL.capital)}${row('RCCM', LEGAL.rccm)}${row('N° de compte contribuable', LEGAL.ncc)}${row('Directeur de la publication', LEGAL.directeur)}
+      <dt>Siège social</dt><dd>Assinie-Mafia, Côte d'Ivoire</dd>
+      <dt>Téléphone</dt><dd>+225 05 05 13 41 73 (mobile / WhatsApp) · +225 27 21 72 52 87 (fixe)</dd>
+      <dt>Email</dt><dd>contact@mtech-properties.com</dd>
+    </dl>
+
+    <h3>Hébergement</h3>
+    <p>Le site est hébergé par Vercel Inc. (États-Unis). Les données (formulaires, photos, contenus) sont enregistrées chez Supabase, notre prestataire de base de données et de stockage.</p>
+
+    <h3>Propriété intellectuelle</h3>
+    <p>Les textes, logos, photographies et vidéos du site appartiennent à M-Tech Properties SARL, sauf mention contraire. Toute reproduction, totale ou partielle, sans autorisation écrite préalable est interdite.</p>
+
+    <h3>Données personnelles collectées</h3>
+    <p>Lorsque vous utilisez nos formulaires, nous collectons : nom, prénom, numéro de téléphone, adresse email, ainsi que le contenu de votre message ou de votre demande (par exemple : sujet, surface, budget, adresse d'un bien, terrain ou bien concerné).</p>
+
+    <h3>Pourquoi ces données sont utilisées</h3>
+    <p>Elles servent uniquement à répondre à vos messages, traiter vos demandes de service (terrain, immobilier, construction, conseil juridique, import-export, gestion de biens) et assurer leur suivi. Nous ne vendons ni ne louons vos données.</p>
+
+    <h3>Qui y a accès</h3>
+    <p>Seuls les membres habilités de M-Tech Properties SARL ont accès à l'espace d'administration. Nos prestataires techniques (Supabase, Vercel) traitent les données uniquement pour faire fonctionner le site.</p>
+
+    <h3>Durée de conservation</h3>
+    <p>Vos données sont conservées le temps nécessaire au traitement de votre demande, puis au maximum trois ans après notre dernier échange.</p>
+
+    <h3>Vos droits</h3>
+    <p>Conformément à la loi n° 2013-450 du 19 juin 2013 relative à la protection des données à caractère personnel, vous pouvez demander l'accès à vos données, leur rectification, leur suppression ou vous opposer à leur traitement, en écrivant à contact@mtech-properties.com. Vous pouvez aussi adresser une réclamation à l'ARTCI, autorité de protection des données en Côte d'Ivoire.</p>
+
+    <h3>Cookies et services tiers</h3>
+    <p>Le site n'utilise ni cookies publicitaires ni outil de suivi des visiteurs. Un horodatage technique est conservé sur votre appareil pour limiter les envois répétés de formulaires. La page Contact intègre une carte Google Maps, et le site charge des polices Google Fonts : ces services peuvent déposer leurs propres cookies et suivent leurs propres règles de confidentialité. Les liens vers Facebook, TikTok et YouTube mènent à des sites externes que nous ne contrôlons pas.</p>
+
+    <h3>Responsabilité</h3>
+    <p>Les informations du site, notamment les prix, superficies et disponibilités des terrains et biens, sont données à titre indicatif et peuvent évoluer. Elles ne constituent pas une offre contractuelle : seule une confirmation écrite de M-Tech Properties SARL fait foi.</p>
+
+    <p style="font-size:.85rem; color:#7c8874; margin-top:2em;">Dernière mise à jour : décembre 2026.</p>
+  </div></div></section>`;
+}
+
 function page404(app){
   app.innerHTML = `<section style="padding-top:170px; text-align:center;"><h1>404</h1><p style="margin-top:12px;">Page introuvable.</p><a href="#/" class="btn btn-primary" style="margin-top:24px;">Retour à l'accueil</a></section>`;
 }
@@ -1873,13 +1930,60 @@ async function loadStats(){
   ].join('');
   const t = $('#statTime'); if(t) t.textContent = 'Actualisé à ' + new Date().toLocaleTimeString('fr-FR');
 }
+/* ---------------- Sauvegarde & export des données (admin) ---------------- */
+const EXPORT_TABLES = ['team','albums','media','terrains','terrain_media','terrain_documents','biens_immobiliers','bien_media',
+  'contacts','service_requests','about_stats','actualites','proprietaires','biens_geres','locataires','loyers'];
+async function fetchAllRows(table){
+  const out = []; let from = 0;
+  for(;;){
+    const { data, error } = await sb.from(table).select('*').range(from, from + 999);
+    if(error) throw error;
+    out.push(...data);
+    if(data.length < 1000) break;
+    from += 1000;
+  }
+  return out;
+}
+function downloadFile(name, content, mime){
+  const url = URL.createObjectURL(new Blob([content], {type:mime}));
+  const a = document.createElement('a'); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 2000);
+}
+async function exportBackup(){
+  toast('Préparation de la sauvegarde…');
+  const dump = { exporte_le: new Date().toISOString() };
+  for(const t of EXPORT_TABLES){ try{ dump[t] = await fetchAllRows(t); }catch(e){ dump[t] = null; } }
+  downloadFile(`sauvegarde-mtech-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(dump, null, 2), 'application/json');
+  toast('Sauvegarde téléchargée.');
+}
+function toCSV(rows){
+  if(!rows.length) return '';
+  const cols = [...new Set(rows.flatMap(r=>Object.keys(r)))];
+  const q = v => v==null ? '' : '"' + (typeof v==='object' ? JSON.stringify(v) : String(v)).replace(/"/g,'""') + '"';
+  return '\ufeff' + [cols.join(';'), ...rows.map(r=>cols.map(c=>q(r[c])).join(';'))].join('\r\n');
+}
+async function exportCSV(){
+  toast('Export en cours…');
+  const day = new Date().toISOString().slice(0,10);
+  try{
+    for(const [t,label] of [['contacts','messages'],['service_requests','demandes']]){
+      const rows = await fetchAllRows(t);
+      downloadFile(`${label}-mtech-${day}.csv`, toCSV(rows), 'text/csv;charset=utf-8');
+    }
+    toast('Fichiers CSV téléchargés (ouvrables dans Excel).');
+  }catch(e){ toast('Export impossible : ' + (e.message || 'erreur')); }
+}
+
 async function adminOverview(main){
   main.innerHTML = `
     <div class="admin-toolbar">
       <h2 style="margin:0;">Tableau de bord</h2>
-      <div style="display:flex; gap:12px; align-items:center;">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
         <span id="statTime" style="font-family:var(--font-mono); font-size:.72rem; color:#7c8874;"></span>
         <button class="btn btn-outline btn-sm" onclick="loadStats()">↻ Actualiser</button>
+        <button class="btn btn-outline btn-sm" onclick="exportCSV()" title="Messages et demandes, lisibles dans Excel">⬇ Contacts (CSV)</button>
+        <button class="btn btn-outline btn-sm" onclick="exportBackup()" title="Toutes les données du site">⬇ Sauvegarde (JSON)</button>
       </div>
     </div>
     <div class="stat-grid" id="statGrid"><div class="spinner" style="grid-column:1/-1;"></div></div>
