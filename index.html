@@ -484,6 +484,10 @@ nav.main-nav .submenu a.active{color:var(--green); font-weight:600;}
 .form-note{font-size:.78rem; color:#7c8874; margin:0 0 16px;}
 .form-note a{text-decoration:underline; color:var(--green-dark);}
 .legal h3{font-size:1.25rem; margin:1.8em 0 .5em;} .legal dl{margin:0 0 1em;} .legal dt{font-family:var(--font-mono); font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:var(--green);} .legal dd{margin:0 0 .8em;}
+.data-table td.row-actions{display:table-cell; white-space:nowrap;}
+.row-actions .icon-btn,.row-actions .btn{margin-right:6px; vertical-align:middle;}
+.ordre-input{width:64px; padding:7px 6px; border:1px solid var(--line); border-radius:4px; text-align:center; background:var(--cream); font-weight:600;}
+.ordre-input:focus{border-color:var(--gold); background:#fff;}
 </style>
 </head>
 <body>
@@ -909,8 +913,8 @@ async function pageHome(app){
     slides[idx].classList.add('active');
   }, 5000);
 }
-/* Classement hiérarchique : du plus haut grade au plus bas (niveau dans l'organigramme,
-   puis taille de l'équipe dirigée, puis ordre alphabétique) */
+/* Classement de l'équipe : 1) numéro d'ordre saisi dans l'admin (1 = premier affiché),
+   2) à défaut, grade hiérarchique, puis taille de l'équipe dirigée, puis ordre alphabétique */
 function sortTeamByRank(list){
   const byId = Object.fromEntries(list.map(m=>[m.id, m]));
   const reports = {};
@@ -918,7 +922,12 @@ function sortTeamByRank(list){
   const depth = m => { let d = 0, cur = m, guard = 0;
     while(cur.superieur_id && byId[cur.superieur_id] && guard++ < 50){ d++; cur = byId[cur.superieur_id]; }
     return d; };
-  return [...list].sort((a,b)=> depth(a)-depth(b) || (reports[b.id]||0)-(reports[a.id]||0) || (a.name||'').localeCompare(b.name||'', 'fr'));
+  const ord = m => (m.ordre === null || m.ordre === undefined || m.ordre === '') ? Infinity : Number(m.ordre);
+  return [...list].sort((a,b)=>{
+    const oa = ord(a), ob = ord(b);
+    if(oa !== ob) return oa < ob ? -1 : 1;                 // 1) ordre choisi par l'admin (1, 2, 3…)
+    return depth(a)-depth(b) || (reports[b.id]||0)-(reports[a.id]||0) || (a.name||'').localeCompare(b.name||'', 'fr');  // 2) sinon hiérarchie
+  });
 }
 
 function teamCardHTML(m){
@@ -2011,12 +2020,17 @@ async function adminTeam(main){
   main.innerHTML = `
     <div class="admin-toolbar">
       <h2 style="margin:0;">Équipe (${team.length})</h2>
-      <button class="btn btn-primary btn-sm" id="addTeamBtn">+ Ajouter un membre</button>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" onclick="autoNumeroter()" title="Numérote 1, 2, 3… dans l'ordre actuel de la liste">Numéroter automatiquement</button>
+        <button class="btn btn-primary btn-sm" id="addTeamBtn">+ Ajouter un membre</button>
+      </div>
     </div>
+    <p style="margin-bottom:14px; font-size:.88rem;">Tapez un numéro dans la colonne <b>Ordre</b> : <b>1</b> s'affiche en premier, <b>2</b> en deuxième, etc. L'accueil montre les 4 premiers ; la page Équipe les montre tous dans cet ordre. Sans numéro, le classement suit la hiérarchie.</p>
     <div class="admin-panel">
-      ${team.length ? `<table class="data-table"><thead><tr><th></th><th>Nom</th><th>Poste</th><th>Département</th><th>Supérieur</th><th></th></tr></thead>
+      ${team.length ? `<table class="data-table"><thead><tr><th>Ordre</th><th></th><th>Nom</th><th>Poste</th><th>Département</th><th>Supérieur</th><th></th></tr></thead>
       <tbody>${team.map(m=>`
         <tr>
+          <td><input class="ordre-input" type="number" min="1" inputmode="numeric" value="${m.ordre ?? ''}" placeholder="—" onchange="setOrdre('${m.id}', this.value)" aria-label="Ordre d'affichage"></td>
           <td><img class="thumb-sm" src="${esc(m.photo_url||'')}"></td>
           <td>${esc(m.name)}</td><td>${esc(m.position)}</td><td>${esc(m.department||'—')}</td><td>${esc((team.find(x=>x.id===m.superieur_id)||{}).name||'—')}</td>
           <td class="row-actions">
@@ -2038,9 +2052,30 @@ function teamFormHTML(){
     <div class="field"><label>Département *</label><input id="teamDepartment" list="deptList" required>
       <datalist id="deptList">${[...DOMAINS.map(d=>d.name),'Direction','Direction des Opérations','Administration','Finance et Comptabilité','Communication et Marketing'].map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
     <div class="field"><label>Poste hiérarchique (ex : Directeur Général)</label><input id="teamPosteH"></div>
+    <div class="field"><label>Ordre d'affichage (1 = premier)</label><input id="teamOrdre" type="number" min="1" placeholder="Laisser vide = ordre automatique"></div>
     <div class="field"><label>Supérieur hiérarchique</label>
       <select id="teamSup"><option value="">— Aucun (sommet de l'organigramme) —</option></select></div>
   `;
+}
+async function setOrdre(id, value){
+  const v = String(value).trim();
+  try{
+    const { error } = await sb.from('team').update({ ordre: v === '' ? null : Math.max(1, parseInt(v, 10) || 1) }).eq('id', id);
+    if(error) throw error;
+    toast("Ordre enregistré.");
+    adminTeam($('#adminMain'));
+  }catch(err){
+    toast(/ordre/i.test(err.message||'') ? "Exécutez d'abord schema_phase6_ordre.sql dans Supabase." : 'Action impossible : ' + (err.message || 'erreur'));
+  }
+}
+async function autoNumeroter(){
+  const list = window._teamCache || [];
+  try{
+    const res = await Promise.all(list.map((m,i)=>sb.from('team').update({ordre:i+1}).eq('id', m.id)));
+    const bad = res.find(r=>r.error); if(bad) throw bad.error;
+    toast('Équipe numérotée de 1 à ' + list.length + '.');
+    adminTeam($('#adminMain'));
+  }catch(err){ toast(/ordre/i.test(err.message||'') ? "Exécutez d'abord schema_phase6_ordre.sql dans Supabase." : 'Action impossible : ' + (err.message || 'erreur')); }
 }
 function teamDescendants(id, list){
   const out = new Set([id]); let grew = true;
@@ -2054,6 +2089,7 @@ function openTeamModal(id){
   const m = id ? list.find(x=>x.id===id) : null;
   $('#teamName').value = m?.name || ''; $('#teamPosition').value = m?.position || '';
   $('#teamDepartment').value = m?.department || ''; $('#teamPosteH').value = m?.poste_hierarchique || '';
+  $('#teamOrdre').value = m?.ordre ?? '';
   $('#teamPhotoFile').value = '';
   const banned = id ? teamDescendants(id, list) : new Set();   // évite qu'un membre devienne son propre supérieur (boucle)
   $('#teamSup').innerHTML = `<option value="">— Aucun (sommet de l'organigramme) —</option>` +
@@ -2062,7 +2098,8 @@ function openTeamModal(id){
 async function submitTeamForm(){
   const id = $('#teamId').value;
   const payload = { name:$('#teamName').value.trim(), position:$('#teamPosition').value.trim(), department:$('#teamDepartment').value.trim(),
-    poste_hierarchique:$('#teamPosteH').value.trim() || null, superieur_id:$('#teamSup').value || null };
+    poste_hierarchique:$('#teamPosteH').value.trim() || null, superieur_id:$('#teamSup').value || null,
+    ordre: $('#teamOrdre').value ? Math.max(1, parseInt($('#teamOrdre').value, 10)) : null };
   const file = $('#teamPhotoFile').files[0];
   try{
     if(file){
